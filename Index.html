@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluxograma de Estudos — ADS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent1: #6ee7b7;
+    --accent2: #818cf8;
+    --accent3: #fb923c;
+    --accent4: #f472b6;
+    --accent5: #38bdf8;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --card: #13131c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  header {
+    padding: 3rem 2rem 2rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%;
+    transform: translateX(-50%);
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent1);
+    border: 1px solid var(--accent1);
+    padding: 0.25rem 0.75rem;
+    border-radius: 2px;
+    margin-bottom: 1.2rem;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 400;
+    max-width: 520px;
+    margin-left: auto; margin-right: auto;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MAIN LAYOUT */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem;
+  }
+
+  /* PHASE BLOCKS */
+  .phase {
+    margin-bottom: 3rem;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  .phase.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .phase-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    min-width: 2rem;
+  }
+
+  .phase-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .phase-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .phase-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--c, var(--accent1));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--c, var(--accent1));
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card-area {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--c, var(--accent1));
+    margin-bottom: 0.5rem;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    line-height: 1.3;
+  }
+
+  .card-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.75rem;
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  /* CONNECTOR */
+  .connector {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+  }
+
+  .connector-arrow {
+    font-size: 1.2rem;
+    color: var(--accent2);
+    animation: bounce 1.5s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(4px); }
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    backdrop-filter: blur(6px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    max-width: 520px;
+    width: 100%;
+    padding: 2rem;
+    position: relative;
+    animation: slideUp 0.25s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .modal-close:hover { color: var(--text); border-color: var(--muted); }
+
+  .modal-area {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--c, var(--accent1));
+    margin-bottom: 0.5rem;
+  }
+
+  .modal-title {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+  }
+
+  .modal-desc {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    line-height: 1.65;
+    margin-bottom: 1.25rem;
+  }
+
+  .modal-section {
+    margin-bottom: 1rem;
+  }
+
+  .modal-section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .modal-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .modal-list li {
+    font-size: 0.82rem;
+    color: var(--text);
+    padding-left: 1rem;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .modal-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--c, var(--accent1));
+    font-size: 0.75rem;
+  }
+
+  .modal-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1rem;
+  }
+
+  .modal-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: #94a3b8;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    border-top: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* GOAL BANNER */
+  .goal-banner {
+    background: linear-gradient(135deg, rgba(110,231,183,0.07), rgba(129,140,248,0.07));
+    border: 1px solid rgba(129,140,248,0.2);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 3rem;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .goal-icon { font-size: 1.5rem; flex-shrink: 0; }
+
+  .goal-title {
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent2);
+    margin-bottom: 0.35rem;
+  }
+
+  .goal-text {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 600px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .goal-banner { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Análise e Desenvolvimento de Sistemas</div>
+  <h1>Fluxograma de Estudos</h1>
+  <p class="subtitle">Trilhas organizadas por área, do fundamento à especialização — clique em qualquer card para detalhar</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><span class="legend-dot" style="background:#6ee7b7"></span>Fundamentos</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#818cf8"></span>Web / Front-end</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#fb923c"></span>Back-end</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#f472b6"></span>Dados / IA</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#38bdf8"></span>DevOps / Cloud</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span>Produto / Soft Skills</div>
+</div>
+
+<div class="container">
+
+  <div class="goal-banner">
+    <div class="goal-icon">🎯</div>
+    <div>
+      <div class="goal-title">Seu objetivo de longo prazo</div>
+      <div class="goal-text">Criar um <strong style="color:#e2e8f0">blog ou software</strong> para instruir pessoas em transição de carreira na tecnologia. Isso envolve dominar fundamentos sólidos, escolher uma especialização, e eventualmente combinar produto + desenvolvimento + comunicação técnica.</div>
+    </div>
+  </div>
+
+  <!-- FASE 1 -->
+  <div class="phase" id="p1">
+    <div class="phase-header">
+      <span class="phase-num">01</span>
+      <span class="phase-title" style="color:var(--accent1)">Fundamentos Obrigatórios</span>
+      <div class="phase-line"></div>
+      <span class="phase-time">0–12 meses (início do curso)</span>
+    </div>
+    <div class="cards-grid">
+      <div class="card" style="--c:#6ee7b7" onclick="openModal('logic')">
+        <div class="card-area">Base</div>
+        <div class="card-title">Lógica de Programação</div>
+        <div class="card-desc">O alicerce de tudo. Sem isso, nenhuma linguagem faz sentido.</div>
+        <div class="card-tags"><span class="tag">Algoritmos</span><span class="tag">Pseudocódigo</span><span class="tag">Fluxogramas</span></div>
+      </div>
+      <div class="card" style="--c:#6ee7b7" onclick="openModal('python')">
+        <div class="card-area">Linguagem</div>
+        <div class="card-title">Python ou JavaScript</div>
+        <div class="card-desc">Escolha uma para começar. Python é mais didático; JS abre o web imediato.</div>
+        <div class="card-tags"><span class="tag">Variáveis</span><span class="tag">Funções</span><span class="tag">Loops</span><span class="tag">OOP</span></div>
+      </div>
+      <div class="card" style="--c:#6ee7b7" onclick="openModal('git')">
+        <div class="card-area">Ferramenta</div>
+        <div class="card-title">Git & GitHub</div>
+        <div class="card-desc">Versionamento é exigido em todo emprego de tecnologia. Aprenda cedo.</div>
+        <div class="card-tags"><span class="tag">Commits</span><span class="tag">Branches</span><span class="tag">Pull Request</span></div>
+      </div>
+      <div class="card" style="--c:#6ee7b7" onclick="openModal('db-intro')">
+        <div class="card-area">Dados</div>
+        <div class="card-title">SQL Básico</div>
+        <div class="card-desc">Bancos de dados estão em todo sistema. SQL é universal e atemporal.</div>
+        <div class="card-tags"><span class="tag">SELECT</span><span class="tag">JOIN</span><span class="tag">PostgreSQL</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">
+    <span class="connector-arrow">↓</span>
+    <span>escolha sua trilha principal</span>
+    <span class="connector-arrow">↓</span>
+  </div>
+
+  <!-- FASE 2 -->
+  <div class="phase" id="p2">
+    <div class="phase-header">
+      <span class="phase-num">02</span>
+      <span class="phase-title">Trilhas de Especialização</span>
+      <div class="phase-line"></div>
+      <span class="phase-time">12–24 meses</span>
+    </div>
+    <div class="cards-grid">
+      <div class="card" style="--c:#818cf8" onclick="openModal('frontend')">
+        <div class="card-area">Trilha Web</div>
+        <div class="card-title">Front-end</div>
+        <div class="card-desc">Cria interfaces visuais. Perfeito para quem quer ver o resultado imediato.</div>
+        <div class="card-tags"><span class="tag">HTML/CSS</span><span class="tag">React</span><span class="tag">TypeScript</span><span class="tag">Figma</span></div>
+      </div>
+      <div class="card" style="--c:#fb923c" onclick="openModal('backend')">
+        <div class="card-area">Trilha Servidores</div>
+        <div class="card-title">Back-end</div>
+        <div class="card-desc">Lógica, APIs e banco de dados. O motor por trás de qualquer aplicação.</div>
+        <div class="card-tags"><span class="tag">Node.js</span><span class="tag">APIs REST</span><span class="tag">Auth</span><span class="tag">ORM</span></div>
+      </div>
+      <div class="card" style="--c:#f472b6" onclick="openModal('dados')">
+        <div class="card-area">Trilha Dados</div>
+        <div class="card-title">Dados & IA</div>
+        <div class="card-desc">Análise, visualização e machine learning. Área com altíssima demanda.</div>
+        <div class="card-tags"><span class="tag">Pandas</span><span class="tag">Power BI</span><span class="tag">ML</span><span class="tag">LLMs</span></div>
+      </div>
+      <div class="card" style="--c:#38bdf8" onclick="openModal('devops')">
+        <div class="card-area">Trilha Infra</div>
+        <div class="card-title">DevOps & Cloud</div>
+        <div class="card-desc">Infraestrutura, deploy e automação. Essencial para software em produção.</div>
+        <div class="card-tags"><span class="tag">Docker</span><span class="tag">AWS</span><span class="tag">CI/CD</span><span class="tag">Linux</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">
+    <span class="connector-arrow">↓</span>
+    <span>aprofunde e combine</span>
+    <span class="connector-arrow">↓</span>
+  </div>
+
+  <!-- FASE 3 -->
+  <div class="phase" id="p3">
+    <div class="phase-header">
+      <span class="phase-num">03</span>
+      <span class="phase-title">Habilidades Avançadas</span>
+      <div class="phase-line"></div>
+      <span class="phase-time">24–36 meses</span>
+    </div>
+    <div class="cards-grid">
+      <div class="card" style="--c:#818cf8" onclick="openModal('fullstack')">
+        <div class="card-area">Integração</div>
+        <div class="card-title">Full Stack</div>
+        <div class="card-desc">Dominar front + back + banco. Você consegue entregar um produto completo.</div>
+        <div class="card-tags"><span class="tag">Next.js</span><span class="tag">API Routes</span><span class="tag">Deploy</span></div>
+      </div>
+      <div class="card" style="--c:#fb923c" onclick="openModal('arquitetura')">
+        <div class="card-area">Engenharia</div>
+        <div class="card-title">Arquitetura de Software</div>
+        <div class="card-desc">Padrões de projeto, microsserviços, escalabilidade. Nível sênior.</div>
+        <div class="card-tags"><span class="tag">SOLID</span><span class="tag">Clean Arch</span><span class="tag">Microservices</span></div>
+      </div>
+      <div class="card" style="--c:#f472b6" onclick="openModal('ai-apps')">
+        <div class="card-area">Inovação</div>
+        <div class="card-title">Aplicações com IA</div>
+        <div class="card-desc">Integrar LLMs e APIs de IA nos seus projetos. O mercado de 2024+.</div>
+        <div class="card-tags"><span class="tag">LangChain</span><span class="tag">OpenAI API</span><span class="tag">RAG</span></div>
+      </div>
+      <div class="card" style="--c:#a78bfa" onclick="openModal('produto')">
+        <div class="card-area">Produto</div>
+        <div class="card-title">Gestão de Produto</div>
+        <div class="card-desc">Para quem quer criar o próprio software: roadmap, validação, UX.</div>
+        <div class="card-tags"><span class="tag">UX Research</span><span class="tag">MVP</span><span class="tag">Métricas</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector">
+    <span class="connector-arrow">↓</span>
+    <span>seu objetivo final</span>
+    <span class="connector-arrow">↓</span>
+  </div>
+
+  <!-- FASE 4 -->
+  <div class="phase" id="p4">
+    <div class="phase-header">
+      <span class="phase-num">04</span>
+      <span class="phase-title" style="color:var(--accent2)">Projeto: Blog & Software de Transição</span>
+      <div class="phase-line"></div>
+      <span class="phase-time">A partir de 18 meses (pode começar antes!)</span>
+    </div>
+    <div class="cards-grid">
+      <div class="card" style="--c:#a78bfa" onclick="openModal('blog')">
+        <div class="card-area">Conteúdo</div>
+        <div class="card-title">Blog Técnico</div>
+        <div class="card-desc">Compartilhar o que você aprende é a melhor forma de fixar e construir autoridade.</div>
+        <div class="card-tags"><span class="tag">Next.js</span><span class="tag">MDX</span><span class="tag">SEO</span><span class="tag">Vercel</span></div>
+      </div>
+      <div class="card" style="--c:#6ee7b7" onclick="openModal('software-transicao')">
+        <div class="card-area">Produto</div>
+        <div class="card-title">App de Transição de Carreira</div>
+        <div class="card-desc">Plataforma com trilhas personalizadas, progresso e comunidade.</div>
+        <div class="card-tags"><span class="tag">SaaS</span><span class="tag">Auth</span><span class="tag">IA</span><span class="tag">Dashboard</span></div>
+      </div>
+      <div class="card" style="--c:#fb923c" onclick="openModal('portfólio')">
+        <div class="card-area">Carreira</div>
+        <div class="card-title">Portfólio & Presença</div>
+        <div class="card-desc">LinkedIn otimizado, GitHub ativo, projetos no ar. Empregabilidade real.</div>
+        <div class="card-tags"><span class="tag">GitHub Pages</span><span class="tag">LinkedIn</span><span class="tag">Open Source</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    <div class="modal-area" id="mArea"></div>
+    <div class="modal-title" id="mTitle"></div>
+    <div class="modal-desc" id="mDesc"></div>
+    <div class="modal-section">
+      <div class="modal-section-title">O que estudar</div>
+      <ul class="modal-list" id="mList"></ul>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Recursos recomendados</div>
+      <ul class="modal-list" id="mResources"></ul>
+    </div>
+    <div class="modal-tags" id="mTags"></div>
+  </div>
+</div>
+
+<footer>
+  ADS → Fluxograma de Estudos &nbsp;·&nbsp; Clique nos cards para detalhes &nbsp;·&nbsp; Construído com intenção
+</footer>
+
+<script>
+const data = {
+  logic: {
+    area: "Fundamento",
+    color: "#6ee7b7",
+    title: "Lógica de Programação",
+    desc: "A lógica de programação é o pré-requisito absoluto para qualquer área de tecnologia. Não é sobre linguagem, é sobre pensar de forma estruturada e resolver problemas passo a passo.",
+    items: ["Variáveis, tipos de dados e operadores", "Estruturas condicionais (if/else, switch)", "Laços de repetição (for, while)", "Funções e escopo", "Recursão básica", "Complexidade de algoritmos (Big O)"],
+    resources: ["Livro: Algoritmos — Cormen (teoria)", "Curso Gustavo Guanabara no YouTube", "CS50 (Harvard, gratuito em português)", "Exercícios no HackerRank ou Beecrowd"],
+    tags: ["Algoritmos", "Pseudocódigo", "Pensamento Computacional", "Resolução de Problemas"]
+  },
+  python: {
+    area: "Linguagem",
+    color: "#6ee7b7",
+    title: "Python ou JavaScript",
+    desc: "Python tem sintaxe mais limpa e é excelente para quem quer seguir dados/IA. JavaScript é indispensável para web. Para o seu objetivo (blog + software), JavaScript/TypeScript é a escolha mais estratégica.",
+    items: ["Tipos primitivos e estruturas de dados", "Funções, closures e callbacks", "Programação Orientada a Objetos", "Módulos e pacotes", "Manipulação de arquivos e APIs", "Async/Await e Promises (JS)"],
+    resources: ["The Odin Project (JS, gratuito)", "Python.org tutorial oficial", "freeCodeCamp no YouTube", "Eloquent JavaScript (livro gratuito online)"],
+    tags: ["Python", "JavaScript", "TypeScript", "OOP", "Funções"]
+  },
+  git: {
+    area: "Ferramenta Essencial",
+    color: "#6ee7b7",
+    title: "Git & GitHub",
+    desc: "Todo desenvolvedor usa Git diariamente. Aprender cedo evita dor de cabeça no futuro. GitHub também é seu portfólio: recrutadores olham seus repositórios.",
+    items: ["git init, add, commit, status", "Branches: criar, mesclar, deletar", "Merge vs Rebase", "Pull Requests e Code Review", "GitHub Actions (introdução)", ".gitignore e boas práticas"],
+    resources: ["Pro Git Book (gratuito online)", "GitHub Skills (plataforma oficial)", "Curso Atila Iamarino no YouTube", "Learn Git Branching (interativo)"],
+    tags: ["Git", "GitHub", "Versionamento", "Colaboração", "Open Source"]
+  },
+  "db-intro": {
+    area: "Banco de Dados",
+    color: "#6ee7b7",
+    title: "SQL Básico",
+    desc: "SQL é uma das habilidades mais pedidas em vagas de tecnologia. Seja você dev, analista de dados ou product manager, entender bancos relacionais é essencial.",
+    items: ["SELECT, WHERE, ORDER BY, LIMIT", "INSERT, UPDATE, DELETE", "JOINs (INNER, LEFT, RIGHT)", "GROUP BY e funções de agregação", "Índices e performance básica", "Modelagem: chaves primárias e estrangeiras"],
+    resources: ["SQLZoo (interativo gratuito)", "PostgreSQL Tutorial oficial", "Curso DIO de SQL", "Mode Analytics SQL Tutorial"],
+    tags: ["SQL", "PostgreSQL", "MySQL", "Modelagem", "Consultas"]
+  },
+  frontend: {
+    area: "Trilha Front-end",
+    color: "#818cf8",
+    title: "Desenvolvimento Front-end",
+    desc: "Front-end é sobre criar a experiência do usuário. É uma área criativa e técnica ao mesmo tempo. Para o seu blog e software, você vai precisar pelo menos do básico desta trilha.",
+    items: ["HTML semântico e acessibilidade", "CSS moderno: Flexbox, Grid, variáveis CSS", "JavaScript no DOM", "React.js: componentes, estado, hooks", "TypeScript básico", "Responsive design e mobile-first", "Figma para prototipagem"],
+    resources: ["The Odin Project (gratuito e completo)", "React Docs oficiais (react.dev)", "Kevin Powell no YouTube (CSS)", "Scrimba para React interativo"],
+    tags: ["HTML", "CSS", "React", "TypeScript", "Figma", "UX"]
+  },
+  backend: {
+    area: "Trilha Back-end",
+    color: "#fb923c",
+    title: "Desenvolvimento Back-end",
+    desc: "Back-end é o coração de qualquer aplicação: autenticação, regras de negócio, banco de dados, APIs. Para construir seu software de transição de carreira, você precisará desta trilha.",
+    items: ["Node.js com Express ou Fastify", "APIs RESTful (métodos HTTP, status codes)", "Autenticação: JWT, OAuth, sessões", "ORM: Prisma ou Sequelize", "Banco de dados relacional e NoSQL", "Validação de dados e tratamento de erros", "Variáveis de ambiente e segurança básica"],
+    resources: ["Rocketseat no YouTube (Node.js)", "Documentação do Prisma", "Full Stack Open (Univ. Helsinki, gratuito)", "Insomnia ou Postman para testar APIs"],
+    tags: ["Node.js", "Express", "APIs REST", "JWT", "Prisma", "PostgreSQL"]
+  },
+  dados: {
+    area: "Trilha Dados & IA",
+    color: "#f472b6",
+    title: "Dados & Inteligência Artificial",
+    desc: "A área de dados tem crescido exponencialmente. Para o seu software, integrar IA para recomendar trilhas personalizadas pode ser um diferencial enorme.",
+    items: ["Python para análise de dados", "Pandas e NumPy", "Visualização: Matplotlib, Seaborn, Plotly", "SQL avançado para análise", "Power BI ou Tableau", "Machine Learning básico (Scikit-learn)", "LLMs e APIs de IA (OpenAI, Anthropic)"],
+    resources: ["Kaggle Learn (gratuito)", "Curso Data Science do StatQuest (YouTube)", "Fast.ai para Machine Learning", "Documentação da OpenAI"],
+    tags: ["Python", "Pandas", "ML", "LLMs", "Power BI", "Data Science"]
+  },
+  devops: {
+    area: "Trilha DevOps & Cloud",
+    color: "#38bdf8",
+    title: "DevOps & Cloud",
+    desc: "Para colocar seu software em produção de forma profissional, você precisará entender ao menos o básico de cloud e deploy. É o que separa um projeto local de um produto real.",
+    items: ["Linux básico: terminal e comandos", "Docker: containers e Docker Compose", "Cloud: AWS, Google Cloud ou Azure (escolha uma)", "CI/CD com GitHub Actions", "Variáveis de ambiente e secrets", "Monitoramento: logs e alertas básicos", "Domínios, SSL e Nginx"],
+    resources: ["LinuxCommand.org", "Play with Docker (interativo gratuito)", "AWS Free Tier + documentação", "TechWorld with Nana no YouTube"],
+    tags: ["Docker", "Linux", "AWS", "CI/CD", "GitHub Actions", "Deploy"]
+  },
+  fullstack: {
+    area: "Integração",
+    color: "#818cf8",
+    title: "Full Stack",
+    desc: "Ser full stack significa conseguir entregar um produto completo sozinho ou em pequenas equipes. Para seu software de transição de carreira, isso é o nível ideal a alcançar.",
+    items: ["Next.js: SSR, SSG, API Routes", "Autenticação full stack (NextAuth)", "Deploy na Vercel ou Railway", "Banco de dados em produção (Neon, Supabase)", "Otimização de performance", "Testes: unitários e de integração"],
+    resources: ["Next.js Documentation oficial", "Supabase como backend completo", "Theo Browne (t3.gg) no YouTube", "Josh tried coding no YouTube"],
+    tags: ["Next.js", "Vercel", "Supabase", "Full Stack", "TypeScript"]
+  },
+  arquitetura: {
+    area: "Engenharia",
+    color: "#fb923c",
+    title: "Arquitetura de Software",
+    desc: "Quando seus projetos crescem, você precisa de padrões para manter o código sustentável. Arquitetura é o que diferencia código que funciona de código que escala.",
+    items: ["Princípios SOLID", "Design Patterns clássicos", "Clean Architecture", "DDD (Domain-Driven Design)", "Microsserviços vs Monolito", "Event-driven architecture", "Cache, filas e mensageria"],
+    resources: ["Clean Code — Robert Martin (livro)", "Refactoring Guru (padrões de projeto)", "Martin Fowler's Blog", "ByteByteGo no YouTube (arquitetura)"],
+    tags: ["SOLID", "Clean Code", "Design Patterns", "Microservices", "DDD"]
+  },
+  "ai-apps": {
+    area: "Inovação",
+    color: "#f472b6",
+    title: "Aplicações com IA",
+    desc: "Integrar IA no seu software pode automatizar a criação de trilhas de aprendizado personalizadas, chatbots de orientação de carreira, e análise de perfil do usuário.",
+    items: ["OpenAI API e Anthropic API", "LangChain ou Vercel AI SDK", "RAG (Retrieval-Augmented Generation)", "Embeddings e busca semântica", "Prompt Engineering", "Agentes de IA", "Custos e limites de tokens"],
+    resources: ["Documentação da Anthropic (claude.ai/docs)", "LangChain JS docs", "Vercel AI SDK (aisdk.dev)", "Andrej Karpathy no YouTube"],
+    tags: ["LLMs", "OpenAI", "LangChain", "RAG", "Prompt Engineering", "Agentes"]
+  },
+  produto: {
+    area: "Produto & Gestão",
+    color: "#a78bfa",
+    title: "Gestão de Produto",
+    desc: "Para criar um software de sucesso, você precisa entender não só como construir, mas o que construir e para quem. Product Management é sobre tomar decisões baseadas em dados e usuários.",
+    items: ["User Research: entrevistas e testes", "Definição de MVP (Mínimo Produto Viável)", "Roadmap e priorização (RICE, MoSCoW)", "Métricas: DAU, CAC, LTV, Churn", "UX Writing básico", "OKRs e metas de produto", "Concorrentes e posicionamento de mercado"],
+    resources: ["Inspired — Marty Cagan (livro)", "Lenny's Newsletter", "Product School no YouTube", "Nielsen Norman Group (UX)"],
+    tags: ["MVP", "UX", "Métricas", "Roadmap", "OKR", "Produto"]
+  },
+  blog: {
+    area: "Seu Projeto",
+    color: "#a78bfa",
+    title: "Blog Técnico de Transição",
+    desc: "Um blog é a forma mais rápida de começar a construir audiência e autoridade antes mesmo de ter o software pronto. Escrever sobre o que você aprende consolida o conhecimento.",
+    items: ["Escolha o stack: Next.js + MDX é ideal", "Deploy gratuito na Vercel", "SEO básico: meta tags, sitemap, Open Graph", "Conteúdo: trilhas de estudo, histórias de transição", "Newsletter integrada (Resend ou ConvertKit)", "Analytics com Plausible ou Google Analytics", "Monetização futura: afiliados, cursos, consultoria"],
+    resources: ["Next.js Blog Starter Template", "Contentlayer para MDX", "Resend para emails transacionais", "shadcn/ui para componentes"],
+    tags: ["Next.js", "MDX", "SEO", "Vercel", "Blog", "Conteúdo"]
+  },
+  "software-transicao": {
+    area: "Seu Produto Principal",
+    color: "#6ee7b7",
+    title: "App de Transição de Carreira",
+    desc: "Sua visão de produto: uma plataforma que personaliza trilhas de aprendizado para quem quer entrar na tech. Combina todas as trilhas que você estudou.",
+    items: ["Auth: login social + email (NextAuth/Supabase)", "Onboarding: questionário de perfil do usuário", "Trilhas personalizadas por área e nível", "Dashboard de progresso gamificado", "IA para recomendar próximos passos", "Comunidade: fórum ou Discord integrado", "Assinatura: modelo freemium (Stripe)"],
+    resources: ["Supabase como backend completo", "Stripe para pagamentos", "Anthropic API para personalização com IA", "Radix UI + Tailwind para interface"],
+    tags: ["SaaS", "Full Stack", "IA", "Stripe", "Supabase", "Produto"]
+  },
+  "portfólio": {
+    area: "Carreira",
+    color: "#fb923c",
+    title: "Portfólio & Presença Digital",
+    desc: "Enquanto você estuda, documente publicamente. Seu GitHub, LinkedIn e blog são seu currículo vivo. Empresas contratam pessoas que demonstram, não apenas dizem.",
+    items: ["Perfil do GitHub: README, projetos fixados", "LinkedIn: headline clara, experiências detalhadas", "Portfolio site pessoal simples", "Escrever sobre o que aprende (blog, threads)", "Contribuir para Open Source (issues de beginner)", "Networking em comunidades: Discord, grupos"],
+    resources: ["GitHub Profile README generator", "LinkedIn Learning (primeiros 30 dias grátis)", "Dev.to para publicar artigos técnicos", "Comunidades: Rocketseat, Alura, Training Center"],
+    tags: ["GitHub", "LinkedIn", "Portfolio", "Networking", "Open Source", "Marca Pessoal"]
+  }
+};
+
+function openModal(key) {
+  const d = data[key];
+  if (!d) return;
+  document.getElementById('mArea').textContent = d.area;
+  document.getElementById('mArea').style.color = d.color;
+  document.getElementById('mTitle').textContent = d.title;
+  document.getElementById('mDesc').textContent = d.desc;
+
+  const list = document.getElementById('mList');
+  list.innerHTML = d.items.map(i => `<li>${i}</li>`).join('');
+
+  const res = document.getElementById('mResources');
+  res.innerHTML = d.resources.map(r => `<li>${r}</li>`).join('');
+
+  const tags = document.getElementById('mTags');
+  tags.innerHTML = d.tags.map(t => `<span class="modal-tag">${t}</span>`).join('');
+
+  document.querySelectorAll('.modal-list li::before').forEach(el => el.style.color = d.color);
+  document.getElementById('modal').style.setProperty('--c', d.color);
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModalBtn() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) {
+    closeModalBtn();
+  }
+}
+
+// Intersection observer for phase animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.phase').forEach(p => observer.observe(p));
+</script>
+
+</body>
+</html>
